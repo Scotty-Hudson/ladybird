@@ -1,0 +1,20 @@
+MSVC 14.50+ (VS 2026) reports error C7780 when a #if expression contains a call to
+an undefined function-like macro, because its preprocessor expands the whole
+expression without short-circuiting &&. dav1d's MSVC stdatomic.h shim calls
+__has_include_next() unconditionally. Provide a fallback definition so the
+expression is valid on MSVC.
+
+--- a/include/compat/msvc/stdatomic.h
++++ b/include/compat/msvc/stdatomic.h
+@@ -31,7 +31,11 @@
+ #pragma warning(push)
+ #pragma warning(disable:4067)    /* newline for __has_include_next */
+ 
++#ifndef __has_include_next
++#  define __has_include_next(x) 0
++#endif
++
+ #if defined(__clang__) && __has_include_next(<stdatomic.h>)
+    /* use the clang stdatomic.h with clang-cl*/
+ #  include_next <stdatomic.h>
+ #else /* ! stdatomic.h */
