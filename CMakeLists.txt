@@ -52,6 +52,18 @@ endif()
 
 include(setup_ccache)
 
+if (WIN32 AND CMAKE_CXX_COMPILER_ID MATCHES "Clang$" AND MSVC_CXX_ARCHITECTURE_ID STREQUAL "ARM64")
+    # Windows on ARM: clang emits calls to compiler-rt helpers (e.g. __udivti3) that the
+    # MSVC runtime does not provide, so link clang's builtins library into every target.
+    execute_process(
+        COMMAND "${CMAKE_CXX_COMPILER}" -print-runtime-dir
+        OUTPUT_VARIABLE CLANG_WINDOWS_RUNTIME_DIR
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+    )
+    set(CMAKE_C_STANDARD_LIBRARIES "${CMAKE_C_STANDARD_LIBRARIES} \"${CLANG_WINDOWS_RUNTIME_DIR}/clang_rt.builtins-aarch64.lib\"")
+    set(CMAKE_CXX_STANDARD_LIBRARIES "${CMAKE_CXX_STANDARD_LIBRARIES} \"${CLANG_WINDOWS_RUNTIME_DIR}/clang_rt.builtins-aarch64.lib\"")
+endif()
+
 if (ENABLE_FUZZERS_LIBFUZZER OR ENABLE_FUZZERS_OSSFUZZ)
     set(ENABLE_FUZZERS ON)
 endif()

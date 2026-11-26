@@ -100,8 +100,11 @@ if (BUILD_SHARED_LIBS AND NOT CMAKE_SKIP_INSTALL_RULES AND NOT "${VCPKG_INSTALLE
 endif()
 
 if (WIN32)
-    # FIXME: Windows on ARM
-    target_link_libraries(AK PRIVATE clang_rt.builtins-x86_64.lib)
+    if (MSVC_CXX_ARCHITECTURE_ID STREQUAL "ARM64")
+        target_link_libraries(AK PRIVATE clang_rt.builtins-aarch64.lib)
+    else()
+        target_link_libraries(AK PRIVATE clang_rt.builtins-x86_64.lib)
+    endif()
     target_link_libraries(AK PRIVATE Bcrypt.lib)
     target_link_libraries(AK PRIVATE delayimp.lib)
     set(DELAYLOAD_DBGHLP_VISIBILITY PRIVATE)
