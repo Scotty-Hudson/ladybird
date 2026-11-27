@@ -60,7 +60,9 @@ FindInPageWidget::FindInPageWidget(Tab* tab, WebContentView* content_view)
 {
     setObjectName("LadybirdFindInPageBar");
     setAccessibleName("Find in page");
-#if defined(AK_OS_MACOS)
+#if defined(AK_OS_MACOS) || defined(Q_OS_WIN)
+    // NB: As with the page card, the bar has to be a native child on Windows too, where the page shows through the
+    //     Direct3D RHI widget's own native window, which would otherwise take the clicks meant for the bar.
     setAttribute(Qt::WA_DontCreateNativeAncestors);
     setAttribute(Qt::WA_NativeWindow);
 #endif
