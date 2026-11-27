@@ -130,7 +130,10 @@ pub enum VectorImageReplay {
 #[repr(C)]
 pub struct FfiRasterPainter {
     pub context: *mut c_void,
-    pub canvas_matrix: unsafe extern "C" fn(*mut c_void) -> FloatMatrix4x4,
+    // NB: The matrix is written through an out-pointer rather than returned by value: on Windows AArch64,
+    // C++ returns large class types through a hidden pointer in x0 (shifting the real arguments), while
+    // Rust passes a #[repr(C)] struct return in x8 — returning by value would desync the arguments.
+    pub canvas_matrix: unsafe extern "C" fn(*mut c_void, *mut FloatMatrix4x4),
     pub set_matrix: unsafe extern "C" fn(*mut c_void, *const FloatMatrix4x4),
     pub would_be_fully_clipped_by_painter: unsafe extern "C" fn(*mut c_void, IntRect) -> bool,
     pub push_clip: unsafe extern "C" fn(*mut c_void, *const ReplayClip),
@@ -169,8 +172,10 @@ pub struct FfiRasterPainter {
 
 impl ReplayPainter for FfiRasterPainter {
     fn canvas_matrix(&mut self) -> FloatMatrix4x4 {
+        let mut matrix = FloatMatrix4x4::default();
         // SAFETY: The C++ painter answers synchronously.
-        unsafe { (self.canvas_matrix)(self.context) }
+        unsafe { (self.canvas_matrix)(self.context, &raw mut matrix) };
+        matrix
     }
 
     fn set_matrix(&mut self, matrix: &FloatMatrix4x4) {

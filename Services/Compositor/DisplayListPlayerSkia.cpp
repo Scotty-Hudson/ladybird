@@ -102,7 +102,7 @@ struct DisplayListPlayerSkia::PainterCallbacks {
     {
         return {
             .context = &player,
-            .canvas_matrix = [](void* context) -> Gfx::FloatMatrix4x4 { return PainterCallbacks::player(context).canvas_matrix(); },
+            .canvas_matrix = [](void* context, Gfx::FloatMatrix4x4* out) { *out = PainterCallbacks::player(context).canvas_matrix(); },
             .set_matrix = [](void* context, Gfx::FloatMatrix4x4 const* matrix) { PainterCallbacks::player(context).set_matrix(*matrix); },
             .would_be_fully_clipped_by_painter = [](void* context, Gfx::IntRect rect) -> bool { return PainterCallbacks::player(context).would_be_fully_clipped_by_painter(rect); },
             .push_clip = [](void* context, ReplayClip const* clip) { PainterCallbacks::player(context).push_clip(*clip); },
