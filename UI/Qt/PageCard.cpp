@@ -32,7 +32,10 @@ PageCard::PageCard(QWidget& parent, QString const& title, QString const& text, V
 {
     setObjectName("LadybirdPageCard");
     setAccessibleName(title);
-#if defined(AK_OS_MACOS)
+#if defined(AK_OS_MACOS) || defined(Q_OS_WIN)
+    // NB: The page of each tab is a native view on macOS and on Windows when it shows through the Direct3D RHI widget.
+    //     A native child window takes the mouse input that falls on it before any widget painted in the window's
+    //     backing store, so the card has to be native too to get the clicks meant for its buttons.
     setAttribute(Qt::WA_DontCreateNativeAncestors);
     setAttribute(Qt::WA_NativeWindow);
 #endif
