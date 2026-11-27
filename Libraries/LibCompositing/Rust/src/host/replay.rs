@@ -142,7 +142,10 @@ pub struct FfiRasterPainter {
     pub canvas_matrix: unsafe extern "C" fn(*mut c_void, *mut FloatMatrix4x4),
     pub set_matrix: unsafe extern "C" fn(*mut c_void, *const FloatMatrix4x4),
     pub would_be_fully_clipped_by_painter: unsafe extern "C" fn(*mut c_void, IntRect) -> bool,
-    pub device_clip_bounds: unsafe extern "C" fn(*mut c_void) -> IntRect,
+    // NB: The bounds are written through an out-pointer rather than returned by value, for the same reason as
+    // `canvas_matrix`: on Windows AArch64, C++ returns a non-trivial class type through a hidden pointer in x0
+    // (shifting the real arguments), while Rust returns a #[repr(C)] struct in registers.
+    pub device_clip_bounds: unsafe extern "C" fn(*mut c_void, *mut IntRect),
     pub push_clip: unsafe extern "C" fn(*mut c_void, *const ReplayClip),
     /// Takes the contours of the path, the identity of the path, and the fill rule.
     pub push_clip_path: unsafe extern "C" fn(*mut c_void, *const PathGeometryData, u64, WindingRule),
@@ -196,8 +199,10 @@ impl ReplayPainter for FfiRasterPainter {
     }
 
     fn device_clip_bounds(&mut self) -> IntRect {
+        let mut rect = IntRect::default();
         // SAFETY: The C++ painter answers synchronously.
-        unsafe { (self.device_clip_bounds)(self.context) }
+        unsafe { (self.device_clip_bounds)(self.context, &raw mut rect) };
+        rect
     }
 
     fn push_clip(&mut self, clip: &ReplayClip) {

@@ -81,7 +81,10 @@ pub unsafe extern "C" fn layout_script_transform_subtree_is_clipped_outside(
     root_bounds: FfiCssPixelRect,
     viewport_mapping: FfiViewportMapping<'_>,
     context: *const c_void,
-    inflate_scroll_clip: Option<unsafe extern "C" fn(*const c_void, FfiCssPixelRect) -> FfiCssPixelRect>,
+    // NB: The inflated rect is written through an out-pointer rather than returned by value: on Windows AArch64,
+    // C++ returns a non-trivial class type through a hidden pointer in x0 (shifting the real arguments), while
+    // Rust returns a #[repr(C)] struct in registers — returning by value would desync the arguments.
+    inflate_scroll_clip: Option<unsafe extern "C" fn(*const c_void, FfiCssPixelRect, *mut FfiCssPixelRect)>,
 ) -> bool {
     let viewport_mapping = viewport_mapping.resolve();
     read_rows(host, |arena| {
@@ -94,7 +97,9 @@ pub unsafe extern "C" fn layout_script_transform_subtree_is_clipped_outside(
             inflate_scroll_clip.map(|inflate| {
                 move |rect: CssPixelRect| {
                     // SAFETY: The callback copies the plain-data rect synchronously.
-                    unsafe { inflate(context, rect.into()) }.into()
+                    let mut out = FfiCssPixelRect::default();
+                    unsafe { inflate(context, rect.into(), &raw mut out) };
+                    out.into()
                 }
             }),
         )
@@ -116,7 +121,8 @@ pub unsafe extern "C" fn layout_script_intersection_observer_intersection_rect(
     inflate_scroll_container_clip_rect_by_scroll_margin: unsafe extern "C" fn(
         *const c_void,
         FfiCssPixelRect,
-    ) -> FfiCssPixelRect,
+        *mut FfiCssPixelRect,
+    ),
     out: &mut FfiCssPixelRect,
 ) -> bool {
     let viewport_mapping = viewport_mapping.resolve();
@@ -130,7 +136,9 @@ pub unsafe extern "C" fn layout_script_intersection_observer_intersection_rect(
             &viewport_mapping.mapping(),
             |clip_rect: CssPixelRect| -> CssPixelRect {
                 // SAFETY: The callback copies the plain-data rect synchronously.
-                unsafe { inflate_scroll_container_clip_rect_by_scroll_margin(context, clip_rect.into()) }.into()
+                let mut inflated = FfiCssPixelRect::default();
+                unsafe { inflate_scroll_container_clip_rect_by_scroll_margin(context, clip_rect.into(), &raw mut inflated) };
+                inflated.into()
             },
         )
     });
