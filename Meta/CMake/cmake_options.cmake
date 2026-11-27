@@ -57,7 +57,7 @@ if (NOT LADYBIRD_VERSION STREQUAL "")
 endif()
 
 # The stage of development that releases are in, if any, such as Alpha or Beta.
-set(LADYBIRD_RELEASE_STAGE "Alpha")
+set(LADYBIRD_RELEASE_STAGE "Alpha" CACHE STRING "Release stage of a release, shown as the about-page badge")
 
 # Like other browsers, our Linux packages keep Ladybird in a directory of its own.
 set(LADYBIRD_PACKAGE_INSTALL_PREFIX "/opt/ladybird")
