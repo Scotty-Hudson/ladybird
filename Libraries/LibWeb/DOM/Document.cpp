@@ -7701,17 +7701,19 @@ void Document::queue_an_intersection_observer_entry(IntersectionObserver::Inters
     queue_intersection_observer_task();
 }
 
-static CSSPixelRect apply_observer_scroll_margin(void const* context, CSSPixelRect clip_rect)
+static void apply_observer_scroll_margin(void const* context, CSSPixelRect clip_rect, CSSPixelRect* out)
 {
     auto const& scroll_margin = static_cast<IntersectionObserver::IntersectionObserver const*>(context)->scroll_margin_values();
-    if (scroll_margin.is_empty())
-        return clip_rect;
+    if (scroll_margin.is_empty()) {
+        *out = clip_rect;
+        return;
+    }
     clip_rect.inflate(
         scroll_margin[0].to_px(clip_rect.height()),
         scroll_margin[1].to_px(clip_rect.width()),
         scroll_margin[2].to_px(clip_rect.height()),
         scroll_margin[3].to_px(clip_rect.width()));
-    return clip_rect;
+    *out = clip_rect;
 }
 
 // https://www.w3.org/TR/intersection-observer/#compute-the-intersection
