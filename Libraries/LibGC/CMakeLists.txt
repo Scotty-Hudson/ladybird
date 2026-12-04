@@ -3,6 +3,7 @@ set(SOURCES
     CAPI.cpp
     Cell.cpp
     CellAllocator.cpp
+    CompressedPointer.cpp
     CrossHeapMember.cpp
     Function.cpp
     Root.cpp

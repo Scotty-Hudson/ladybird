@@ -33,16 +33,10 @@ ALWAYS_INLINE u32 compress(void const* cell)
 
 // Decodes a compressed pointer that is not null.
 //
-// Makes the compressed pointer live up to this point, and the decoded address from this point on. The conservative
-// stack scan recognizes a cell by its address or by its compressed pointer in either half of a word, but not by its
-// unshifted offset, which the compiler could otherwise keep instead while either is held across an allocation.
-ALWAYS_INLINE FlatPtr decompress_nonnull(u32 compressed, FlatPtr heap_region_base = GC::heap_region_base())
-{
-    auto address = heap_region_base + (static_cast<FlatPtr>(compressed) << COMPRESSED_POINTER_SHIFT);
-    // NB: The assembly is empty. It only has the compiler put the compressed pointer and the address in registers here.
-    asm("" : "+r"(address) : "r"(compressed));
-    return address;
-}
+// NB: Out-of-line and exported on purpose. Inlined into callers, clang-cl on Windows ARM64 folds the base+shift away
+//     in some template instantiations and hands out the raw compressed value as a pointer (renderer crash reading
+//     select.options). A call the caller cannot see through cannot be folded away.
+GC_API FlatPtr decompress_nonnull(u32 compressed, FlatPtr heap_region_base = GC::heap_region_base());
 
 ALWAYS_INLINE FlatPtr decompress(u32 compressed)
 {
