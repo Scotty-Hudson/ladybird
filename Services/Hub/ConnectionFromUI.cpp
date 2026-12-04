@@ -56,6 +56,13 @@ ConnectionFromUI::ConnectionFromUI(NonnullOwnPtr<IPC::Transport> transport)
 
 ConnectionFromUI::~ConnectionFromUI()
 {
+    // The last reference can be dropped after the Application is gone, whose teardown already
+    // destroyed the settings and the browser process we would be detaching callbacks from.
+    if (!WebView::Application::is_initialized()) {
+        s_the = nullptr;
+        return;
+    }
+
     WebView::ApplicationWebUI::set_callbacks({});
     Application::settings().on_persist = nullptr;
     auto& browser_process = Application::the().browser_process();
